@@ -272,6 +272,42 @@ def count_workdays(start_date: str, end_date: str) -> str:
     return _count_workdays_impl(start_date, end_date)
 
 
+def _batch_check_impl(date_strs: list) -> str:
+    """批量查询多个日期（最多 31 个），单个日期解析失败不影响其他项"""
+    if not isinstance(date_strs, list) or not date_strs:
+        return json.dumps({'error': '参数错误: dates 必须是非空日期数组，'
+                                     '如 ["2026-01-01", "20260217"]'},
+                          ensure_ascii=False)
+    if len(date_strs) > 31:
+        return json.dumps({'error': '参数错误: 单次最多查询 31 个日期'}, ensure_ascii=False)
+
+    results = []
+    for text in date_strs:
+        try:
+            d = core.parse_date(str(text))
+            results.append({'query': str(text), **core.get_day_info(d).to_dict()})
+        except YearNotSupported as e:
+            results.append({'query': str(text), 'error': str(e)})
+        except ValueError as e:
+            results.append({'error': f'参数错误: {e}', 'query': str(text)})
+    return json.dumps({'count': len(results), 'results': results},
+                      ensure_ascii=False, indent=2)
+
+
+@mcp.tool()
+def batch_check(dates: list) -> str:
+    """批量查询多个日期的类型（工作日/周末/节假日/调休上班日），单次最多 31 个。
+
+    Args:
+        dates: 日期字符串数组，如 ["2026-01-01", "2026-02-17", "今天"]，
+               每项支持 2026-01-01 / 20260101 / 今天 / 明天 等写法
+
+    Returns:
+        JSON：逐项查询结果，解析失败的项单独标 error 不影响其他项
+    """
+    return _batch_check_impl(dates)
+
+
 def main() -> None:
     """命令行入口（stdio 传输）"""
     parser = argparse.ArgumentParser(description='中国法定节假日 MCP Server')

@@ -25,7 +25,9 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
-    "mcp>=1.2.0",
+    # mcp 2.x 将 FastMCP 改名为 MCPServer（API 不兼容），
+    # 迁移 2.x 前锁定 1.x（官方迁移指南同样建议 pin mcp<2）
+    "mcp>=1.2.0,<2",
 ]
 
 [project.optional-dependencies]

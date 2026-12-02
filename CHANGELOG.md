@@ -14,3 +14,4 @@
 - 数据完整性测试：调休总账平衡校验（周内放假日 − 补班日 = 法定假日总数）、区间-扁平表一致性、官方通知逐条对照
 - GitHub Actions CI：Ubuntu/Windows × Python 3.10-3.13
 - 双语文档与各 MCP 客户端配置示例
+- 依赖锁定 `mcp>=1.2.0,<2`（mcp 2.x 将 FastMCP 改名为 MCPServer，API 不兼容，待生态稳定后迁移）

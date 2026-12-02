@@ -3,6 +3,17 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.2.0] - 2026-12-03
+
+主题发布：「数据扩展」。
+
+### 新增
+- **batch_check 工具**：单次最多 31 个日期批量查询，单项失败隔离标注不影响其他项
+- **get_today 工具**：无参数返回今天的类型 + 下一个假期名称/日期/倒计时（假期中返回当前假期）
+- README FAQ 五问：支持年份、2027 报错原因、日期写法、batch 上限、数据准确性保证
+
+[0.2.0]: https://github.com/kyrenbo/mcp-chinese-holiday/compare/v0.1.0...v0.2.0
+
 ## [0.1.0] - 2026-12-02
 
 首个发布版本。

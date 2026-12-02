@@ -1,0 +1,168 @@
+"""数据完整性校验：防止年度数据录入错误（这是本工具的生命线）"""
+import sys
+from datetime import date, timedelta
+from pathlib import Path
+from typing import ClassVar
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'src'))
+
+from chinese_holiday_mcp import data
+
+
+class TestDataConsistency:
+    def test_every_year_has_all_structures(self):
+        for year in data.supported_years():
+            assert year in data.HOLIDAYS, f'{year} 缺 HOLIDAYS'
+            assert year in data.ADJUSTED_WORKDAYS, f'{year} 缺 ADJUSTED_WORKDAYS'
+            assert year in data.HOLIDAY_PERIODS, f'{year} 缺 HOLIDAY_PERIODS'
+            expected = 6 if year == 2025 else 7  # 2025 中秋与国庆连休合并为 1 个
+            assert len(data.HOLIDAY_PERIODS[year]) == expected, f'{year} 假期数量不符'
+
+    def test_period_days_match_flat_holidays(self):
+        """假期区间展开后的天数必须与扁平 HOLIDAYS 表中的对应日期一致"""
+        for year in data.supported_years():
+            flat = data.HOLIDAYS[year]
+            for period in data.HOLIDAY_PERIODS[year]:
+                for i in range(period.days):
+                    d = period.start + timedelta(days=i)
+                    assert d in flat, f'{year} {period.name} 区间内 {d} 不在 HOLIDAYS 表中'
+
+    def test_adjusted_workdays_consistent_between_structures(self):
+        """区间结构的调休日必须与扁平表完全一致"""
+        for year in data.supported_years():
+            flat = set(data.ADJUSTED_WORKDAYS[year])
+            from_periods = set()
+            for period in data.HOLIDAY_PERIODS[year]:
+                from_periods.update(period.adjusted_workdays)
+            assert flat == from_periods, (
+                f'{year}: 扁平表 {flat - from_periods} / 区间 {from_periods - flat}')
+
+    def test_no_duplicate_dates_within_year(self):
+        """扁平表中日期键天然唯一，此校验确认区间结构无重复日期录入"""
+        for year in data.supported_years():
+            periods = data.HOLIDAY_PERIODS[year]
+            starts = [p.start for p in periods]
+            assert len(starts) == len(set(starts))
+
+    def test_2026_matches_official_notice(self):
+        """2026 年数据逐条对照国办发明电〔2025〕7 号原文"""
+        periods = {p.name: (p.start, p.end, sorted(p.adjusted_workdays))
+                   for p in data.HOLIDAY_PERIODS[2026]}
+        assert periods['元旦'] == (date(2026, 1, 1), date(2026, 1, 3), [date(2026, 1, 4)])
+        assert periods['春节'] == (date(2026, 2, 15), date(2026, 2, 23),
+                                  [date(2026, 2, 14), date(2026, 2, 28)])
+        assert periods['清明节'] == (date(2026, 4, 4), date(2026, 4, 6), [])
+        assert periods['劳动节'] == (date(2026, 5, 1), date(2026, 5, 5), [date(2026, 5, 9)])
+        assert periods['端午节'] == (date(2026, 6, 19), date(2026, 6, 21), [])
+        assert periods['中秋节'] == (date(2026, 9, 25), date(2026, 9, 27), [])
+        assert periods['国庆节'] == (date(2026, 10, 1), date(2026, 10, 7),
+                                    [date(2026, 9, 20), date(2026, 10, 10)])
+
+    def test_weekend_inside_holiday_is_holiday(self):
+        """假期区间内的周末应标记为节假日而非普通周末"""
+        for year in data.supported_years():
+            for period in data.HOLIDAY_PERIODS[year]:
+                for i in range(period.days):
+                    d = period.start + timedelta(days=i)
+                    if d.weekday() >= 5:
+                        assert d in data.HOLIDAYS[year], \
+                            f'{year} {period.name} 区间内周末 {d} 未录入'
+
+    def test_day_info_holiday_names_nonempty(self):
+        for year in data.supported_years():
+            for _d, name in data.HOLIDAYS[year].items():
+                assert name and isinstance(name, str)
+            for _d, name in data.ADJUSTED_WORKDAYS[year].items():
+                assert name and isinstance(name, str)
+
+
+class TestBalance:
+    """全年调休总账：周内放假日数 - 补班日数 == 法定假日总数。
+
+    法定假日总数：《全国年节及纪念日放假办法》2024 年修订后为 13 天
+    （元旦1 + 春节4 + 清明1 + 劳动节2 + 端午1 + 中秋1 + 国庆3），
+    修订前（2024 年适用）为 11 天（春节3 + 劳动节1）。
+    """
+
+    EXPECTED_LEGAL_DAYS: ClassVar[dict[int, int]] = {2024: 11, 2025: 13, 2026: 13}
+
+    def test_annual_balance(self):
+        for year in data.supported_years():
+            off_weekdays = sum(
+                1 for d in data.HOLIDAYS[year] if d.weekday() < 5)
+            adjusted = len(data.ADJUSTED_WORKDAYS[year])
+            legal = self.EXPECTED_LEGAL_DAYS[year]
+            assert off_weekdays - adjusted == legal, (
+                f'{year} 调休账目不平衡: 周内放假日 {off_weekdays} - '
+                f'补班日 {adjusted} != 法定假日 {legal} 天'
+            )
+
+    def test_compensated_periods_local_balance(self):
+        """单个有补班日的假期：区间内工作日数 == 法定日数 + 补班日数"""
+        legal_per_period = {
+            2025: {'元旦': 1, '春节': 4, '清明节': 1, '劳动节': 2,
+                   '端午节': 1, '中秋节、国庆节': 4},
+            2026: {'元旦': 1, '春节': 4, '清明节': 1, '劳动节': 2,
+                   '端午节': 1, '中秋节': 1, '国庆节': 3},
+        }
+        for year, table in legal_per_period.items():
+            for period in data.HOLIDAY_PERIODS[year]:
+                weekdays_in_range = sum(
+                    1 for i in range(period.days)
+                    if (period.start + timedelta(days=i)).weekday() < 5)
+                expected = table[period.name] + len(period.adjusted_workdays)
+                assert weekdays_in_range == expected, (
+                    f'{year} {period.name}: 区间工作日 {weekdays_in_range} != '
+                    f'法定 {table[period.name]} + 补班 {len(period.adjusted_workdays)}'
+                )
+
+
+class TestServerTools:
+    """MCP 工具实现函数测试（逻辑层与 MCP 注册层分离，直接调用 _impl）"""
+
+    def test_check_date_tool(self):
+        import json
+
+        from chinese_holiday_mcp import server
+        result = json.loads(server._check_date_impl('2026-01-01'))
+        assert result['is_off_day'] is True
+        assert result['holiday_name'] == '元旦'
+
+    def test_is_workday_tool(self):
+        import json
+
+        from chinese_holiday_mcp import server
+        result = json.loads(server._is_workday_impl('2026-02-28'))
+        assert result['is_workday'] is True
+        assert '调休上班日' in result['reason']
+
+    def test_tools_handle_bad_input_gracefully(self):
+        import json
+
+        from chinese_holiday_mcp import server
+        for tool in (server.check_date, server.is_workday, server.next_workday):
+            result = json.loads(tool('not-a-date'))
+            assert 'error' in result
+
+    def test_get_holidays_tool(self):
+        import json
+
+        from chinese_holiday_mcp import server
+        result = json.loads(server._get_holidays_impl(2026))
+        assert len(result['holidays']) == 7
+        assert result['holidays'][1]['total_days'] == 9
+
+    def test_count_workdays_tool(self):
+        import json
+
+        from chinese_holiday_mcp import server
+        result = json.loads(server._count_workdays_impl('2026-02-15', '2026-02-23'))
+        assert result['workdays'] == 0
+        assert result['total_days'] == 9
+
+    def test_next_holiday_tool_default_today(self):
+        import json
+
+        from chinese_holiday_mcp import server
+        result = json.loads(server._next_holiday_impl('2026-03-01'))
+        assert result['holiday_name'] == '清明节'

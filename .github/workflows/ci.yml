@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install
+        run: python -m pip install -e .[dev]
+
+      - name: Lint (ruff)
+        run: ruff check .
+
+      - name: Run tests
+        run: pytest tests/ -v
+
+  smoke:
+    name: MCP protocol smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: python -m pip install -e .[dev]
+
+      - name: Start server and call tools via MCP protocol
+        run: |
+          python - <<'PYEOF'
+          import asyncio, json
+          from mcp import ClientSession, StdioServerParameters
+          from mcp.client.stdio import stdio_client
+
+          async def main():
+              params = StdioServerParameters(command="chinese-holiday-mcp")
+              async with stdio_client(params) as (read, write):
+                  async with ClientSession(read, write) as session:
+                      await session.initialize()
+                      tools = await session.list_tools()
+                      names = {t.name for t in tools.tools}
+                      assert {"check_date", "is_workday", "next_holiday",
+                              "next_workday", "get_holidays", "count_workdays"} <= names, names
+
+                      r = await session.call_tool("check_date", {"date_str": "2026-02-17"})
+                      data = json.loads(r.content[0].text)
+                      assert data["is_off_day"] and "春节" in data["holiday_name"]
+
+                      r = await session.call_tool("is_workday", {"date_str": "2026-02-28"})
+                      assert json.loads(r.content[0].text)["is_workday"] is True
+                      print("MCP smoke test passed")
+
+          asyncio.run(main())
+          PYEOF

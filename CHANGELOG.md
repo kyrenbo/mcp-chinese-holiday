@@ -1,0 +1,16 @@
+# 更新日志
+
+格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
+版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
+
+## [0.1.0] - 2026-12-02
+
+首个发布版本。
+
+### 新增
+- 6 个 MCP 工具：`check_date`、`is_workday`、`next_holiday`、`next_workday`、`get_holidays`、`count_workdays`
+- 内置官方数据：2024 / 2025 / 2026 年国务院办公厅放假调休安排（逐条对照通知原文录入）
+- 日期解析支持多种写法（`2026-01-01` / `2026/1/1` / `20260101` / 今天 / 明天）
+- 数据完整性测试：调休总账平衡校验（周内放假日 − 补班日 = 法定假日总数）、区间-扁平表一致性、官方通知逐条对照
+- GitHub Actions CI：Ubuntu/Windows × Python 3.10-3.13
+- 双语文档与各 MCP 客户端配置示例

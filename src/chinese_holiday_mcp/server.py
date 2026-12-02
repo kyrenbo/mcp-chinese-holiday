@@ -308,6 +308,31 @@ def batch_check(dates: list) -> str:
     return _batch_check_impl(dates)
 
 
+def _get_today_impl(today=None) -> str:
+    """无参数：返回今天的类型 + 下一个假期倒计时（一步到位）"""
+    d = core.parse_date('今天', today=today)
+    info = core.get_day_info(d)
+    result = info.to_dict()
+    period, days = core.next_holiday(d)
+    result['next_holiday'] = {
+        'name': period.name,
+        'start': period.start.isoformat(),
+        'days_until_start': days,
+        'in_holiday': days == 0,
+    }
+    return json.dumps(result, ensure_ascii=False, indent=2)
+
+
+@mcp.tool()
+def get_today() -> str:
+    """查询今天的类型与下一个假期倒计时（无需参数）。
+
+    Returns:
+        JSON：今天是否休息、类型、所属假期，以及下一个假期的名称/日期/倒计时
+    """
+    return _get_today_impl()
+
+
 def main() -> None:
     """命令行入口（stdio 传输）"""
     parser = argparse.ArgumentParser(description='中国法定节假日 MCP Server')

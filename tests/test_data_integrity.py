@@ -1,4 +1,5 @@
 """数据完整性校验：防止年度数据录入错误（这是本工具的生命线）"""
+import json
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -166,3 +167,50 @@ class TestServerTools:
         from chinese_holiday_mcp import server
         result = json.loads(server._next_holiday_impl('2026-03-01'))
         assert result['holiday_name'] == '清明节'
+
+
+class TestBatchCheck:
+    """批量查询工具（v0.2.0 新增）"""
+
+    def test_batch_basic(self):
+        from chinese_holiday_mcp import server
+        result = json.loads(server._batch_check_impl(['2026-01-01', '2026-02-17', '2026-03-02']))
+        assert result['count'] == 3
+        r0, r1, r2 = result['results']
+        assert r0['is_off_day'] is True and r0['holiday_name'] == '元旦'
+        assert r1['holiday_name'] == '春节（初一）'
+        assert r2['day_type'] == '工作日'
+
+    def test_batch_supports_today_and_compact_formats(self):
+        from chinese_holiday_mcp import server
+        result = json.loads(server._batch_check_impl(['今天', '20260217']))
+        assert result['count'] == 2
+        assert 'weekday' in result['results'][0]
+        assert result['results'][1]['holiday_name'] == '春节（初一）'
+
+    def test_batch_partial_failure_isolated(self):
+        """单项解析失败不影响其他项"""
+        from chinese_holiday_mcp import server
+        result = json.loads(server._batch_check_impl(['bad-input', '2026-01-01']))
+        assert 'error' in result['results'][0]
+        assert result['results'][1]['holiday_name'] == '元旦'
+
+    def test_batch_year_out_of_range_isolated(self):
+        from chinese_holiday_mcp import server
+        result = json.loads(server._batch_check_impl(['2027-01-01', '2026-01-01']))
+        assert 'error' in result['results'][0] and '2027' in result['results'][0]['error']
+        assert result['results'][1]['is_off_day'] is True
+
+    def test_batch_rejects_empty_and_over_limit(self):
+        from chinese_holiday_mcp import server
+        assert 'error' in json.loads(server._batch_check_impl([]))
+        too_many = [f'2026-01-{(i % 28) + 1:02d}' for i in range(32)]
+        assert '最多' in json.loads(server._batch_check_impl(too_many))['error']
+
+    def test_batch_tool_registered(self):
+        import asyncio
+
+        from chinese_holiday_mcp import server
+        tools = asyncio.run(server.mcp.list_tools())
+        names = {t.name for t in tools}
+        assert 'batch_check' in names

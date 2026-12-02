@@ -214,3 +214,36 @@ class TestBatchCheck:
         tools = asyncio.run(server.mcp.list_tools())
         names = {t.name for t in tools}
         assert 'batch_check' in names
+
+
+class TestGetToday:
+    """get_today 工具（v0.2.0 新增）：今天状态 + 下一个假期一步到位"""
+
+    def test_today_workday(self):
+        import datetime as dt
+
+        from chinese_holiday_mcp import server
+        result = json.loads(server._get_today_impl(today=dt.date(2026, 3, 2)))
+        assert result['day_type'] == '工作日'
+        assert result['is_off_day'] is False
+        assert result['next_holiday']['name'] == '清明节'
+        assert result['next_holiday']['days_until_start'] == 33
+        assert result['next_holiday']['in_holiday'] is False
+
+    def test_today_in_holiday(self):
+        import datetime as dt
+
+        from chinese_holiday_mcp import server
+        result = json.loads(server._get_today_impl(today=dt.date(2026, 2, 18)))
+        assert result['is_off_day'] is True
+        assert result['holiday_name'] == '春节'
+        # 假期中：next_holiday 即当前假期，距离 0
+        assert result['next_holiday']['in_holiday'] is True
+        assert result['next_holiday']['days_until_start'] == 0
+
+    def test_today_tool_registered(self):
+        import asyncio
+
+        from chinese_holiday_mcp import server
+        tools = asyncio.run(server.mcp.list_tools())
+        assert 'get_today' in {t.name for t in tools}

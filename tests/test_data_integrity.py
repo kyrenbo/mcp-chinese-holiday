@@ -247,3 +247,44 @@ class TestGetToday:
         from chinese_holiday_mcp import server
         tools = asyncio.run(server.mcp.list_tools())
         assert 'get_today' in {t.name for t in tools}
+
+
+class TestWorkdaysBetweenRange:
+    """区间工作日列表工具（v0.3.0 实用增强 1/3）"""
+
+    def test_normal_week(self):
+        from chinese_holiday_mcp import server
+        result = json.loads(server._workdays_between_range_impl('2026-03-02', '2026-03-06'))
+        assert result['count'] == 5
+        assert result['workdays'][0] == '2026-03-02'
+        assert result['workdays'][-1] == '2026-03-06'
+
+    def test_holiday_week_excluded(self):
+        """春节 2/15-2/23 区间内零工作日"""
+        from chinese_holiday_mcp import server
+        result = json.loads(server._workdays_between_range_impl('2026-02-15', '2026-02-23'))
+        assert result['count'] == 0 and result['workdays'] == []
+
+    def test_adjusted_weekend_included(self):
+        """补班周六（2/28）必须出现在列表里"""
+        from chinese_holiday_mcp import server
+        result = json.loads(server._workdays_between_range_impl('2026-02-27', '2026-03-01'))
+        assert '2026-02-28' in result['workdays']
+
+    def test_reversed_range_swapped(self):
+        from chinese_holiday_mcp import server
+        r1 = json.loads(server._workdays_between_range_impl('2026-03-09', '2026-03-06'))
+        r2 = json.loads(server._workdays_between_range_impl('2026-03-06', '2026-03-09'))
+        assert r1['workdays'] == r2['workdays']
+
+    def test_year_boundary_rejected(self):
+        from chinese_holiday_mcp import server
+        result = json.loads(server._workdays_between_range_impl('2026-12-01', '2027-01-15'))
+        assert 'error' in result and '2027' in result['error']
+
+    def test_tool_registered(self):
+        import asyncio
+
+        from chinese_holiday_mcp import server
+        tools = asyncio.run(server.mcp.list_tools())
+        assert 'workdays_between_range' in {t.name for t in tools}

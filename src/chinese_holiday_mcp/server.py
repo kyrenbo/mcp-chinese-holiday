@@ -333,6 +333,40 @@ def get_today() -> str:
     return _get_today_impl()
 
 
+def _workdays_between_range_impl(start_date: str, end_date: str) -> str:
+    """区间工作日日期列表（升序）。需要具体日期而非计数时用这个"""
+    try:
+        start = core.parse_date(start_date)
+        end = core.parse_date(end_date)
+        days = core.workdays_between_range(start, end)
+        return json.dumps({
+            'start': start.isoformat(),
+            'end': end.isoformat(),
+            'count': len(days),
+            'workdays': [d.isoformat() for d in days],
+        }, ensure_ascii=False, indent=2)
+    except YearNotSupported as e:
+        return json.dumps({'error': str(e)}, ensure_ascii=False)
+    except ValueError as e:
+        return json.dumps({'error': f'参数错误: {e}'}, ensure_ascii=False)
+
+
+@mcp.tool()
+def workdays_between_range(start_date: str, end_date: str) -> str:
+    """列出起止日期区间内的全部工作日（升序，自动排除节假日、计入调休补班日）。
+
+    适用于"接下来两周哪几天要上班""这个月哪些天能约会议"这类需要具体日期的问题。
+
+    Args:
+        start_date: 开始日期（含），支持多种写法与"今天"
+        end_date: 结束日期（含）
+
+    Returns:
+        JSON：区间起止、工作日数量与完整日期列表
+    """
+    return _workdays_between_range_impl(start_date, end_date)
+
+
 def main() -> None:
     """命令行入口（stdio 传输）"""
     parser = argparse.ArgumentParser(description='中国法定节假日 MCP Server')

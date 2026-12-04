@@ -33,7 +33,10 @@ Chinese statutory holidays & adjusted workdays query server for the [Model Conte
 ### 安装
 
 ```bash
-# 从源码安装（推荐，发布 PyPI 后可用 uvx / pipx）
+# 方式一：pip 直接安装（PyPI 上架流程已就绪，workflow 见 .github/workflows/publish.yml）
+pip install git+https://github.com/kyrenbo/mcp-chinese-holiday.git
+
+# 方式二：源码运行
 git clone https://github.com/kyrenbo/mcp-chinese-holiday.git
 cd mcp-chinese-holiday
 pip install .

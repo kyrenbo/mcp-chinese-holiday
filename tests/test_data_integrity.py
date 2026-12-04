@@ -7,7 +7,7 @@ from typing import ClassVar
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'src'))
 
-from chinese_holiday_mcp import data
+from chinese_holiday_mcp import core, data
 
 
 class TestDataConsistency:
@@ -288,3 +288,42 @@ class TestWorkdaysBetweenRange:
         from chinese_holiday_mcp import server
         tools = asyncio.run(server.mcp.list_tools())
         assert 'workdays_between_range' in {t.name for t in tools}
+
+
+class TestWeekStatus:
+    """week_status 本周状态工具（v0.3.0 实用增强 2/3）"""
+
+    def test_core_mid_week(self):
+        """周三（含当天）：已过 3 天（周一二周三），剩余 2 天（周四五）"""
+        import datetime as dt
+
+        status = core.week_status(dt.date(2026, 3, 4))   # 周三
+        assert status['workdays_total'] == 5
+        assert status['workdays_elapsed'] == 3   # 含当天
+        assert status['workdays_remaining'] == 2
+        assert status['remaining_dates'] == [dt.date(2026, 3, 5), dt.date(2026, 3, 6)]
+
+    def test_core_sunday_all_elapsed(self):
+        import datetime as dt
+
+        status = core.week_status(dt.date(2026, 3, 8))   # 周日
+        assert status['workdays_elapsed'] == 5
+        assert status['workdays_remaining'] == 0
+
+    def test_core_holiday_week(self):
+        """春节周（2/15-2/23 含周一 2/16）：整周工作日为 0"""
+        import datetime as dt
+
+        status = core.week_status(dt.date(2026, 2, 16))  # 周一，除夕假期
+        assert status['workdays_total'] == 0
+        assert status['workdays_remaining'] == 0
+
+    def test_tool_registered_and_impl(self):
+        import asyncio
+
+        from chinese_holiday_mcp import server
+        tools = asyncio.run(server.mcp.list_tools())
+        assert 'week_status' in {t.name for t in tools}
+        result = json.loads(server._week_status_impl('2026-03-02'))  # 周一（含当天）
+        assert result['workdays_elapsed'] == 1
+        assert result['workdays_remaining'] == 4

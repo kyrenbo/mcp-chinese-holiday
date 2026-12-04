@@ -367,6 +367,41 @@ def workdays_between_range(start_date: str, end_date: str) -> str:
     return _workdays_between_range_impl(start_date, end_date)
 
 
+def _week_status_impl(ref_date: str = '今天') -> str:
+    """本周工作日状态：已过/剩余/合计 + 剩余日期列表"""
+    try:
+        d = core.parse_date(ref_date)
+        status = core.week_status(d)
+        return json.dumps({
+            'ref': status['ref'].isoformat(),
+            'weekday': core.WEEKDAY_NAMES_CN[status['ref'].weekday()],
+            'week': f"{status['week_start'].isoformat()} ~ {status['week_end'].isoformat()}",
+            'workdays_total': status['workdays_total'],
+            'workdays_elapsed': status['workdays_elapsed'],
+            'workdays_remaining': status['workdays_remaining'],
+            'remaining_dates': [x.isoformat() for x in status['remaining_dates']],
+        }, ensure_ascii=False, indent=2)
+    except YearNotSupported as e:
+        return json.dumps({'error': str(e)}, ensure_ascii=False)
+    except ValueError as e:
+        return json.dumps({'error': f'参数错误: {e}'}, ensure_ascii=False)
+
+
+@mcp.tool()
+def week_status(ref_date: str = '今天') -> str:
+    """查询某天所在周的工作日状态：合计/已过/剩余 + 剩余日期列表。
+
+    自动排除节假日、计入调休补班日（周一为一周起点）。
+
+    Args:
+        ref_date: 基准日期，默认"今天"，支持多种写法
+
+    Returns:
+        JSON：周区间、工作日统计与剩余日期
+    """
+    return _week_status_impl(ref_date)
+
+
 def main() -> None:
     """命令行入口（stdio 传输）"""
     parser = argparse.ArgumentParser(description='中国法定节假日 MCP Server')

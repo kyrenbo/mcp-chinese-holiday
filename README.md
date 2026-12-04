@@ -92,6 +92,7 @@ chinese-holiday-mcp --version   # 或 python -m chinese_holiday_mcp.server
 | `get_holidays` | 全年假期安排 | "2026 年春节放几天？" |
 | `count_workdays` | 区间实际工作日统计 | "请 3 天假能连休几天？" |
 | `workdays_between_range` | 区间内全部工作日日期列表 | "接下来两周哪几天要上班？" |
+| `week_status` | 本周工作日状态（已过/剩余） | "这周还剩几天班？" |
 
 ### 对话示例
 

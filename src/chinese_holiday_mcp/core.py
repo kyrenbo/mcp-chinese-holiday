@@ -201,6 +201,28 @@ def workdays_between_range(start: date, end: date) -> list[date]:
     return out
 
 
+def week_status(ref: date) -> dict:
+    """本周工作日状态：已过/剩余/合计（周一为一周起点）。
+
+    结合节假日与调休计算真实工作日，返回结果可直接呈现给用户。
+    """
+    _require_supported(ref)
+    monday = ref - timedelta(days=ref.weekday())
+    friday = monday + timedelta(days=4)
+    workdays = workdays_between_range(monday, friday)
+    elapsed = [d for d in workdays if d <= ref]
+    remaining = [d for d in workdays if d > ref]
+    return {
+        'ref': ref,
+        'week_start': monday,
+        'week_end': friday,
+        'workdays_total': len(workdays),
+        'workdays_elapsed': len(elapsed),
+        'workdays_remaining': len(remaining),
+        'remaining_dates': remaining,
+    }
+
+
 def count_workdays(start: date, end: date) -> int:
     """统计区间 [start, end] 内的工作日天数（含两端）"""
     if start > end:

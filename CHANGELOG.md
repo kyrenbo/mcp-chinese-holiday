@@ -1,5 +1,18 @@
 # 更新日志
 
+## [0.3.0] - 2026-12-05
+
+主题发布：「实用增强」。
+
+### 新增
+- **workdays_between_range 工具**：区间内全部工作日日期列表（补班日计入）
+- **week_status 工具**：本周工作日状态（已过/剩余/合计 + 剩余日期列表）
+- **PyPI 发布准备**：build + twine upload workflow（需配置 PYPI_API_TOKEN secret 后激活）
+- README 工具表补录两个新工具
+
+[0.3.0]: https://github.com/kyrenbo/mcp-chinese-holiday/compare/v0.2.0...v0.3.0
+
+
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 

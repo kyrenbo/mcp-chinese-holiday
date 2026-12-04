@@ -91,6 +91,7 @@ chinese-holiday-mcp --version   # 或 python -m chinese_holiday_mcp.server
 | `next_workday` | 下一个工作日 | "春节后哪天上班？" |
 | `get_holidays` | 全年假期安排 | "2026 年春节放几天？" |
 | `count_workdays` | 区间实际工作日统计 | "请 3 天假能连休几天？" |
+| `workdays_between_range` | 区间内全部工作日日期列表 | "接下来两周哪几天要上班？" |
 
 ### 对话示例
 

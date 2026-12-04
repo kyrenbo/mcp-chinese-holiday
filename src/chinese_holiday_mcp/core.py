@@ -182,6 +182,25 @@ def next_workday(d: date) -> date:
     raise YearNotSupported("在已收录数据范围内找不到工作日")
 
 
+def workdays_between_range(start: date, end: date) -> list[date]:
+    """返回区间 [start, end] 内全部工作日日期列表（升序）。
+
+    与 count_workdays 的计数版互补：需要具体日期时用它
+    （如"接下来两周哪些天要上班"）。
+    """
+    if start > end:
+        start, end = end, start
+    _require_supported(start)
+    _require_supported(end)
+    out = []
+    current = start
+    while current <= end:
+        if is_workday(current):
+            out.append(current)
+        current += timedelta(days=1)
+    return out
+
+
 def count_workdays(start: date, end: date) -> int:
     """统计区间 [start, end] 内的工作日天数（含两端）"""
     if start > end:

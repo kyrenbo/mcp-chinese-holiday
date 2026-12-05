@@ -327,3 +327,34 @@ class TestWeekStatus:
         result = json.loads(server._week_status_impl('2026-03-02'))  # 周一（含当天）
         assert result['workdays_elapsed'] == 1
         assert result['workdays_remaining'] == 4
+
+
+class TestResources:
+    """MCP resources（v0.3.0 实用增强新增：data:// 原语）"""
+
+    def test_year_resource_content(self):
+
+        from chinese_holiday_mcp import server
+        result = json.loads(server.holiday_year_resource(2026))
+        assert result['year'] == 2026
+        assert len(result['holidays']) == 7
+        assert result['holidays'][1]['name'] == '春节'
+        assert result['holidays'][1]['total_days'] == 9
+
+    def test_supported_years_resource(self):
+
+        from chinese_holiday_mcp import server
+        result = json.loads(server.supported_years_resource())
+        assert result['supported_years'] == [2024, 2025, 2026]
+
+    def test_resources_registered(self):
+        """静态资源与模板资源分别校验（{year} 是 resource template）"""
+        import asyncio
+
+        from chinese_holiday_mcp import server
+        resources = asyncio.run(server.mcp.list_resources())
+        templates = asyncio.run(server.mcp.list_resource_templates())
+        uris = {str(r.uri) for r in resources}
+        tmpl_uris = {t.uriTemplate for t in templates}
+        assert 'data://supported-years' in uris
+        assert 'data://holidays/{year}' in tmpl_uris

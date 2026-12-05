@@ -402,6 +402,29 @@ def week_status(ref_date: str = '今天') -> str:
     return _week_status_impl(ref_date)
 
 
+# ---------------------------------------------------------------------------
+# Resources：把全年数据作为可订阅资源暴露（tools 之外的第二类 MCP 原语）
+# ---------------------------------------------------------------------------
+
+@mcp.resource('data://holidays/{year}',
+              name='全年假期安排',
+              description='某一年全部法定假期与调休的 JSON 数据（2024-2026）',
+              mime_type='application/json')
+def holiday_year_resource(year: int) -> str:
+    """data://holidays/{year} —— 全年假期数据资源"""
+    return _get_holidays_impl(year)
+
+
+@mcp.resource('data://supported-years',
+              name='支持的年份范围',
+              description='当前已收录数据的年份列表',
+              mime_type='application/json')
+def supported_years_resource() -> str:
+    """data://supported-years —— 数据覆盖范围"""
+    return json.dumps({'supported_years': data.supported_years()},
+                      ensure_ascii=False, indent=2)
+
+
 def main() -> None:
     """命令行入口（stdio 传输）"""
     parser = argparse.ArgumentParser(description='中国法定节假日 MCP Server')

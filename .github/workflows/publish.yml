@@ -1,13 +1,13 @@
 name: Publish to PyPI
 
-# 发布准备：手动触发（workflow_dispatch），打 tag 自动触发也可
-# 前置条件：在仓库 Settings → Secrets 添加 PYPI_API_TOKEN（PyPI 账号的 API Token）
-# 未配置 secret 时 build job 仍会执行（产出可下载的 dist/），仅 upload 步骤会失败——属预期
+# PyPI 发布：仅手动触发（workflow_dispatch）。
+# 不挂 release 自动触发——未配置 secret 时每个 release 都会产生红叉。
+# 前置条件：仓库 Settings → Secrets → Actions 添加 PYPI_API_TOKEN
+# （PyPI 账号 → Account settings → API tokens 生成，scope 选本项目）
+# 配置后手动运行本 workflow 即完成发布。
 
 on:
   workflow_dispatch:
-  release:
-    types: [published]
 
 jobs:
   build:

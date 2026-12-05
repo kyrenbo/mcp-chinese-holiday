@@ -333,7 +333,6 @@ class TestResources:
     """MCP resources（v0.3.0 实用增强新增：data:// 原语）"""
 
     def test_year_resource_content(self):
-        import asyncio
 
         from chinese_holiday_mcp import server
         result = json.loads(server.holiday_year_resource(2026))
@@ -343,7 +342,6 @@ class TestResources:
         assert result['holidays'][1]['total_days'] == 9
 
     def test_supported_years_resource(self):
-        import asyncio
 
         from chinese_holiday_mcp import server
         result = json.loads(server.supported_years_resource())

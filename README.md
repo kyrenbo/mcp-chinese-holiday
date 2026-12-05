@@ -104,6 +104,15 @@ chinese-holiday-mcp --version   # 或 python -m chinese_holiday_mcp.server
 >
 > **AI**（调用 `is_workday`）：要上班。2026-02-28 是周六，但属于「春节调休上班日」——2026 年春节假期为 2 月 15 日至 23 日共 9 天，需在 2 月 14 日和 2 月 28 日两个周六补班。
 
+## 📦 MCP Resources
+
+除工具外，server 还暴露只读数据资源（支持订阅）：
+
+| URI | 内容 |
+| --- | --- |
+| `data://holidays/{year}` | 某年全部假期与调休 JSON（模板参数，如 2024-2026） |
+| `data://supported-years` | 当前已收录数据的年份列表 |
+
 ## 📊 数据来源与更新
 
 | 年份 | 依据 | 状态 |

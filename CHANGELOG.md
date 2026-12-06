@@ -1,5 +1,15 @@
 # 更新日志
 
+## [Unreleased]
+
+### 新增
+- **MCP Resources**：data://holidays/{year}（全年数据）与 data://supported-years 只读资源
+- **错误结构统一**：_error() 负载（error/hint）覆盖全部工具错误返回
+
+### 准备
+- **PyPI 发布 workflow**：build + twine check + upload（需 PYPI_API_TOKEN secret，手动触发）
+
+
 ## [0.3.0] - 2026-12-05
 
 主题发布：「实用增强」。

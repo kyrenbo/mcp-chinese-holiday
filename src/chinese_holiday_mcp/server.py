@@ -29,6 +29,14 @@ mcp = FastMCP(
 )
 
 
+def _error(message: str, hint: str = '') -> str:
+    """统一错误负载：{"error", "hint"?}——hint 可选，供模型自行纠正重试"""
+    payload = {'error': message}
+    if hint:
+        payload['hint'] = hint
+    return json.dumps(payload, ensure_ascii=False)
+
+
 def _info_to_json(info) -> str:
     return json.dumps(info.to_dict(), ensure_ascii=False, indent=2)
 
@@ -46,9 +54,9 @@ def _check_date_impl(date_str: str) -> str:
         d = core.parse_date(date_str)
         return _info_to_json(core.get_day_info(d))
     except YearNotSupported as e:
-        return json.dumps({'error': str(e)}, ensure_ascii=False)
+        return _error(str(e))
     except ValueError as e:
-        return json.dumps({'error': f'参数错误: {e}'}, ensure_ascii=False)
+        return _error(f'参数错误: {e}')
 
 
 def _is_workday_impl(date_str: str) -> str:
@@ -70,9 +78,9 @@ def _is_workday_impl(date_str: str) -> str:
                 (f'（{info.holiday_name}）' if info.holiday_name else ''),
         }, ensure_ascii=False, indent=2)
     except YearNotSupported as e:
-        return json.dumps({'error': str(e)}, ensure_ascii=False)
+        return _error(str(e))
     except ValueError as e:
-        return json.dumps({'error': f'参数错误: {e}'}, ensure_ascii=False)
+        return _error(f'参数错误: {e}')
 
 
 def _next_holiday_impl(date_str: str = '今天') -> str:
@@ -99,9 +107,9 @@ def _next_holiday_impl(date_str: str = '今天') -> str:
             'adjusted_workdays': [x.isoformat() for x in period.adjusted_workdays],
         }, ensure_ascii=False, indent=2)
     except YearNotSupported as e:
-        return json.dumps({'error': str(e)}, ensure_ascii=False)
+        return _error(str(e))
     except ValueError as e:
-        return json.dumps({'error': f'参数错误: {e}'}, ensure_ascii=False)
+        return _error(f'参数错误: {e}')
 
 
 def _next_workday_impl(date_str: str) -> str:
@@ -124,9 +132,9 @@ def _next_workday_impl(date_str: str) -> str:
             'weekday': core.WEEKDAY_NAMES_CN[result.weekday()],
         }, ensure_ascii=False, indent=2)
     except YearNotSupported as e:
-        return json.dumps({'error': str(e)}, ensure_ascii=False)
+        return _error(str(e))
     except ValueError as e:
-        return json.dumps({'error': f'参数错误: {e}'}, ensure_ascii=False)
+        return _error(f'参数错误: {e}')
 
 
 def _get_holidays_impl(year: int) -> str:
@@ -154,9 +162,9 @@ def _get_holidays_impl(year: int) -> str:
             ],
         }, ensure_ascii=False, indent=2)
     except YearNotSupported as e:
-        return json.dumps({'error': str(e)}, ensure_ascii=False)
+        return _error(str(e))
     except (ValueError, TypeError) as e:
-        return json.dumps({'error': f'参数错误: {e}'}, ensure_ascii=False)
+        return _error(f'参数错误: {e}')
 
 
 def _count_workdays_impl(start_date: str, end_date: str) -> str:
@@ -184,9 +192,9 @@ def _count_workdays_impl(start_date: str, end_date: str) -> str:
             'off_days': total - workdays,
         }, ensure_ascii=False, indent=2)
     except YearNotSupported as e:
-        return json.dumps({'error': str(e)}, ensure_ascii=False)
+        return _error(str(e))
     except ValueError as e:
-        return json.dumps({'error': f'参数错误: {e}'}, ensure_ascii=False)
+        return _error(f'参数错误: {e}')
 
 
 # ---------------------------------------------------------------------------
@@ -275,11 +283,10 @@ def count_workdays(start_date: str, end_date: str) -> str:
 def _batch_check_impl(date_strs: list) -> str:
     """批量查询多个日期（最多 31 个），单个日期解析失败不影响其他项"""
     if not isinstance(date_strs, list) or not date_strs:
-        return json.dumps({'error': '参数错误: dates 必须是非空日期数组，'
-                                     '如 ["2026-01-01", "20260217"]'},
-                          ensure_ascii=False)
+        return _error('参数错误: dates 必须是非空日期数组',
+                      hint='如 ["2026-01-01", "20260217"]')
     if len(date_strs) > 31:
-        return json.dumps({'error': '参数错误: 单次最多查询 31 个日期'}, ensure_ascii=False)
+        return _error('参数错误: 单次最多查询 31 个日期')
 
     results = []
     for text in date_strs:
@@ -346,9 +353,9 @@ def _workdays_between_range_impl(start_date: str, end_date: str) -> str:
             'workdays': [d.isoformat() for d in days],
         }, ensure_ascii=False, indent=2)
     except YearNotSupported as e:
-        return json.dumps({'error': str(e)}, ensure_ascii=False)
+        return _error(str(e))
     except ValueError as e:
-        return json.dumps({'error': f'参数错误: {e}'}, ensure_ascii=False)
+        return _error(f'参数错误: {e}')
 
 
 @mcp.tool()
@@ -382,9 +389,9 @@ def _week_status_impl(ref_date: str = '今天') -> str:
             'remaining_dates': [x.isoformat() for x in status['remaining_dates']],
         }, ensure_ascii=False, indent=2)
     except YearNotSupported as e:
-        return json.dumps({'error': str(e)}, ensure_ascii=False)
+        return _error(str(e))
     except ValueError as e:
-        return json.dumps({'error': f'参数错误: {e}'}, ensure_ascii=False)
+        return _error(f'参数错误: {e}')
 
 
 @mcp.tool()

@@ -96,6 +96,8 @@ chinese-holiday-mcp --version   # 或 python -m chinese_holiday_mcp.server
 | `count_workdays` | 区间实际工作日统计 | "请 3 天假能连休几天？" |
 | `workdays_between_range` | 区间内全部工作日日期列表 | "接下来两周哪几天要上班？" |
 | `week_status` | 本周工作日状态（已过/剩余） | "这周还剩几天班？" |
+| `workdays_between_range` | 区间内全部工作日日期列表 | "接下来两周哪几天要上班？" |
+| `week_status` | 本周工作日状态（已过/剩余） | "这周还剩几天班？" |
 | `week_status` | 本周工作日状态（已过/剩余） | "这周还剩几天班？" |
 
 ### 对话示例
@@ -112,6 +114,20 @@ chinese-holiday-mcp --version   # 或 python -m chinese_holiday_mcp.server
 | --- | --- |
 | `data://holidays/{year}` | 某年全部假期与调休 JSON（模板参数，如 2024-2026） |
 | `data://supported-years` | 当前已收录数据的年份列表 |
+
+## 📦 MCP Resources
+
+除工具外，server 还暴露只读数据资源（可订阅）：
+
+| URI | 内容 |
+| --- | --- |
+| `data://holidays/{year}` | 某年全部假期与调休 JSON（模板参数，如 2024-2026） |
+| `data://supported-years` | 当前已收录数据的年份列表 |
+
+## 🚀 发布到 PyPI
+
+`.github/workflows/publish.yml` 已就绪（build + twine check + upload）：
+配置 `PYPI_API_TOKEN` secret 后在 Actions 页手动触发 `Publish to PyPI` 即完成上架。
 
 ## 📊 数据来源与更新
 

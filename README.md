@@ -115,14 +115,19 @@ chinese-holiday-mcp --version   # 或 python -m chinese_holiday_mcp.server
 | `data://holidays/{year}` | 某年全部假期与调休 JSON（模板参数，如 2024-2026） |
 | `data://supported-years` | 当前已收录数据的年份列表 |
 
-## 📦 MCP Resources
+## 🗣️ MCP Prompts
 
-除工具外，server 还暴露只读数据资源（可订阅）：
+第三类原语：可复用的对话模板。节假日日期由 server 计算注入（模型不做日历推断）：
 
-| URI | 内容 |
-| --- | --- |
-| `data://holidays/{year}` | 某年全部假期与调休 JSON（模板参数，如 2024-2026） |
-| `data://supported-years` | 当前已收录数据的年份列表 |
+| Prompt | 参数 | 用途 |
+| --- | --- | --- |
+| `leave_planner` | `start_date`（默认"今天"）、`days`（默认 1） | 拼假规划：注入下一个假期（名称/区间/倒计时）与未来 30 天逐日休班/补班标注，让 AI 给出贴合长假的请假方案 |
+
+客户端调用示例（MCP 协议 `prompts/get`）：
+
+```json
+{"name": "leave_planner", "arguments": {"start_date": "2026-09-28", "days": 2}}
+```
 
 ## 🚀 发布到 PyPI
 

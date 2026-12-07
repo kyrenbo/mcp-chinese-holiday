@@ -3,8 +3,12 @@
 ## [Unreleased]
 
 ### 新增
+- **MCP Prompts（`leave_planner`）**：拼假规划提示模板——注入下一个假期（名称/区间/倒计时）与未来 30 天逐日休/班/补班标注，节假日事实由 server 计算，模型只做规划不做推断；越界与坏参数回 _error 负载
 - **MCP Resources**：data://holidays/{year}（全年数据）与 data://supported-years 只读资源
 - **错误结构统一**：_error() 负载（error/hint）覆盖全部工具错误返回
+
+### 文档
+- README 新增 MCP Prompts 章节；修复合并残留的重复 Resources 标题
 
 ### 准备
 - **PyPI 发布 workflow**：build + twine check + upload（需 PYPI_API_TOKEN secret，手动触发）

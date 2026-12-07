@@ -55,3 +55,36 @@ class TestLeavePlannerRender:
         text = server.leave_planner('不是日期', 1)
         payload = json.loads(text)
         assert '参数错误' in payload['error']
+
+
+class TestMonthBrief:
+    def test_registered(self):
+        prompts = asyncio.run(server.mcp.list_prompts())
+        assert 'month_brief' in [p.name for p in prompts]
+
+    def test_spring_festival_month(self):
+        """2026-02：含春节区间与调休补班日（2/14、2/28）"""
+        text = server.month_brief('2026-02')
+        assert '春节' in text
+        assert '2026-02-28' in text
+        assert '补班' in text
+        assert '逐日标注' in text
+
+    def test_default_is_current_month(self):
+        """空参数 = 当月（今天所在月），且渲染含逐日标注"""
+        text = server.month_brief('')
+        assert '逐日标注' in text
+
+    def test_december_no_next_holiday_still_renders(self):
+        """年末无后续假期数据是正常态：速览照常渲染并如实说明"""
+        text = server.month_brief('2026-12')
+        assert '逐日标注' in text
+        assert '暂无已收录' in text
+
+    def test_bad_month_error_payload(self):
+        payload = json.loads(server.month_brief('2026-13'))
+        assert '参数错误' in payload['error']
+
+    def test_bad_format_error_payload(self):
+        payload = json.loads(server.month_brief('二月'))
+        assert '参数错误' in payload['error']

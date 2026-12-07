@@ -122,6 +122,7 @@ chinese-holiday-mcp --version   # 或 python -m chinese_holiday_mcp.server
 | Prompt | 参数 | 用途 |
 | --- | --- | --- |
 | `leave_planner` | `start_date`（默认"今天"）、`days`（默认 1） | 拼假规划：注入下一个假期（名称/区间/倒计时）与未来 30 天逐日休班/补班标注，让 AI 给出贴合长假的请假方案 |
+| `month_brief` | `month`（默认"本月"，YYYY-MM） | 月度速览：整月逐日休/班/补班构成 + 假期区间，按周排版并高亮补班日 |
 
 客户端调用示例（MCP 协议 `prompts/get`）：
 

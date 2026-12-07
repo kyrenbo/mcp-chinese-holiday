@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from datetime import date, timedelta
 
 from mcp.server.fastmcp import FastMCP
@@ -492,6 +493,80 @@ def leave_planner(start_date: str = '今天', days: int = 1) -> str:
         days: 拟请假天数
     """
     return _leave_planner_impl(start_date, days)
+
+
+def _month_brief_impl(month: str = '') -> str:
+    """月度假期速览提示模板：注入整月休/班/补班构成与假期区间。
+
+    month：'YYYY-MM'；空/'本月' = 今天所在月。事实由 server 计算，
+    模型只做排版与提醒——不推断任何日期。
+    """
+    try:
+        text = (month or '').strip() or '本月'
+        if text in ('本月', '这个月', '当月'):
+            today = date.today()
+            year, mon = today.year, today.month
+        else:
+            m = re.fullmatch(r'(\d{4})-(\d{1,2})', text)
+            if not m:
+                raise ValueError(f'month 需为 YYYY-MM 格式: {text}')
+            year, mon = int(m.group(1)), int(m.group(2))
+            if not 1 <= mon <= 12:
+                raise ValueError(f'月份越界: {mon}')
+
+        first = date(year, mon, 1)
+        last = date(year + (mon == 12), (mon % 12) + 1, 1) - timedelta(days=1)
+        days_rows = []
+        holidays_in_month = []
+        cur = first
+        while cur <= last:
+            info = core.get_day_info(cur)
+            mark = '休' if info.is_off_day else '班'
+            if info.day_type == DayType.ADJUSTED_WORKDAY:
+                mark = '补班'
+            if info.holiday_name and info.day_type == DayType.HOLIDAY:
+                label = f"{mark}({info.holiday_name})"
+            else:
+                label = mark
+            days_rows.append(f'{cur.isoformat()}({label})')
+            cur += timedelta(days=1)
+
+        period, _until = None, None
+        try:
+            period, _until = core.next_holiday(first)
+            if period.start <= last:
+                holidays_in_month.append(
+                    f"{period.name} {period.start.isoformat()}~{period.end.isoformat()}")
+        except YearNotSupported:
+            holidays_in_month.append('本月及之后暂无已收录假期数据')
+
+        return f"""你是日历速览助手。基于下面【已核实的 {year}-{mon:02d} 日历事实】
+生成一份当月假期速览，不要推断任何日期——一切以上下文为准。
+
+【{year}-{mon:02d} 逐日标注（休=放假，班=工作日，补班=调休上班日）】
+{chr(10).join(days_rows)}
+
+【本月假期区间】
+{chr(10).join(holidays_in_month) if holidays_in_month else '本月无法定假期区间'}
+
+【任务】
+1. 按周排版一份当月速览（每周一行：日期范围 + 放电日/补班日高亮）
+2. 显式列出本月全部「补班」日及其所属假期（最容易忘的坑）
+3. 给出下一个小长假/长假的倒计时提示"""
+    except YearNotSupported as e:
+        return _error(str(e), hint='请使用 data://supported-years 覆盖范围内的月份')
+    except ValueError as e:
+        return _error(f'参数错误: {e}', hint='month 支持 YYYY-MM；空或"本月"= 当月')
+
+
+@mcp.prompt()
+def month_brief(month: str = '') -> str:
+    """生成月度假期速览提示：整月休/班/补班构成 + 假期区间，由 server 计算注入。
+
+    Args:
+        month: 'YYYY-MM'；空或"本月"= 当月
+    """
+    return _month_brief_impl(month)
 
 
 def main() -> None:

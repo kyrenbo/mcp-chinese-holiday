@@ -13,11 +13,12 @@ from __future__ import annotations
 
 import argparse
 import json
+from datetime import date, timedelta
 
 from mcp.server.fastmcp import FastMCP
 
 from . import core, data
-from .core import YearNotSupported
+from .core import DayType, YearNotSupported
 
 mcp = FastMCP(
     'chinese-holiday',
@@ -430,6 +431,67 @@ def supported_years_resource() -> str:
     """data://supported-years —— 数据覆盖范围"""
     return json.dumps({'supported_years': data.supported_years()},
                       ensure_ascii=False, indent=2)
+
+
+# ---------------------------------------------------------------------------
+# Prompts：拼假规划提示模板（tools/resources 之外的第三类 MCP 原语）
+# 事实数据（下一个假期/日历构成/调休补班日）由本 server 计算注入，
+# 模型只负责规划与解释——避免凭记忆瞎编日历。
+# ---------------------------------------------------------------------------
+
+def _leave_planner_impl(start_date: str = '今天', days: int = 1) -> str:
+    """拼假规划提示模板：注入起点日历事实 + 未来 30 天休班构成"""
+    try:
+        d = core.parse_date(start_date)
+        info = core.get_day_info(d)
+        period, days_until = core.next_holiday(d)
+
+        horizon_end = min(d + timedelta(days=29),
+                          date(data.supported_years()[-1], 12, 31))
+        window = []
+        cur = d
+        while cur <= horizon_end:
+            di = core.get_day_info(cur)
+            mark = '休' if di.is_off_day else '班'
+            if di.day_type == DayType.ADJUSTED_WORKDAY:
+                mark = '补班'   # 假期里的调休上班日，拼假规划最容易踩的坑
+            window.append(f'{cur.isoformat()}({mark}{di.holiday_name or ""})')
+            cur += timedelta(days=1)
+
+        return f"""你是拼假规划助手。基于下面【已核实的日历事实】给出请假拼假建议，
+不要自己推断任何节假日日期——一切以上下文为准。
+
+【用户输入】
+- 拟请假天数：{days} 天
+- 起始日期：{d.isoformat()}（{'休息日' if info.is_off_day else '工作日'}\
+{('，' + info.holiday_name) if info.holiday_name else ''}）
+
+【日历事实（自动计算，可信）】
+- 下一个假期：{period.name}（{period.start.isoformat()} ~ {period.end.isoformat()}），
+  距起始日 {days_until} 天{"（起始日已在假期中）" if days_until == 0 else ''}
+- 未来窗口逐日标注（休=放假，班=工作日，补班=调休上班日）：
+{chr(10).join(window)}
+
+【任务】
+1. 给出 1-3 个请假 {days} 天的拼假方案，优先贴合 {period.name} 形成更长连休
+2. 每个方案列出：请假日期、总连休天数、一句话理由
+3. 明确提示方案涉及区间内的「补班」日，避免"休了还要补"被忽略
+4. 若拟请假天数与假期组合无增益，如实说明并给出替代建议"""
+    except YearNotSupported as e:
+        return _error(str(e), hint='请使用 data://supported-years 覆盖范围内的日期')
+    except ValueError as e:
+        return _error(f'参数错误: {e}', hint='start_date 支持 YYYY-MM-DD 或"今天/明天"等相对表达')
+
+
+@mcp.prompt()
+def leave_planner(start_date: str = '今天', days: int = 1) -> str:
+    """生成拼假规划提示：注入下一个假期与未来日历构成，让模型给出请假方案。
+
+    Args:
+        start_date: 起始日期（YYYY-MM-DD 或"今天"等相对表达）
+        days: 拟请假天数
+    """
+    return _leave_planner_impl(start_date, days)
 
 
 def main() -> None:

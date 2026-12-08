@@ -71,3 +71,18 @@ jobs:
 
           asyncio.run(main())
           PYEOF
+
+  docker:
+    name: Docker image build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t chinese-holiday-mcp:ci .
+
+      - name: Smoke - container answers MCP initialize
+        run: |
+          # stdio 容器：直接喂一条 initialize 验证进程可启动并应答
+          echo '{"jsonrpc":"2.0","id":"1","method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}' \
+            | docker run -i --rm chinese-holiday-mcp:ci | head -1 | grep -q '"serverInfo"'

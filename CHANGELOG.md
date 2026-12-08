@@ -1,5 +1,10 @@
 # 更新日志
 
+## [Unreleased]
+
+### 新增
+- **Docker 交付**：Dockerfile（python:3.12-slim 非 root、层缓存、stdio 入口）+ .dockerignore + CI Docker 构建 job（build + initialize 应答冒烟）+ README Docker 部署章节（supergateway 桥 SSE 示例）
+
 ## [0.4.0] - 2026-12-07
 
 主题发布：「对话模板」——MCP prompts 原语落地。

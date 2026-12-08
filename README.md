@@ -130,6 +130,23 @@ chinese-holiday-mcp --version   # 或 python -m chinese_holiday_mcp.server
 {"name": "leave_planner", "arguments": {"start_date": "2026-09-28", "days": 2}}
 ```
 
+## 🐳 Docker 部署
+
+镜像内置 stdio server；远程访问经 [supergateway](https://github.com/szisuperx/supergateway) 桥接为 SSE/WS：
+
+```bash
+docker build -t chinese-holiday-mcp .
+
+# 本地 stdio（管道调试）
+echo '{"jsonrpc":"2.0","id":"1","method":"initialize","params":{}}' | docker run -i --rm chinese-holiday-mcp
+
+# 远程 SSE（默认 8000 端口）
+docker run -i -p 8000:8000 --rm chinese-holiday-mcp \
+  sh -c "npx -y supergateway --stdio 'chinese-holiday-mcp' --outputTransport sse"
+```
+
+客户端（Claude Desktop 等）连 `http://localhost:8000/sse` 即可。CI 中含 Docker 构建 + initialize 应答冒烟。
+
 ## 🚀 发布到 PyPI
 
 `.github/workflows/publish.yml` 已就绪（build + twine check + upload）：

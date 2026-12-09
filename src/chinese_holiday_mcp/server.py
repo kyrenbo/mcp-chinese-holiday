@@ -46,8 +46,6 @@ def _info_to_json(info) -> str:
 def _check_date_impl(date_str: str) -> str:
     """查询某一天是工作日、周末、法定节假日还是调休上班日。
 
-    Check what type a date is: workday, weekend, statutory holiday, or makeup workday.
-
     Args:
         date_str: 日期，支持 2026-01-01 / 2026/1/1 / 20260101 / 今天 / 明天
 
@@ -65,8 +63,6 @@ def _check_date_impl(date_str: str) -> str:
 
 def _is_workday_impl(date_str: str) -> str:
     """判断某一天是否需要上班/上学（考虑节假日与调休）。
-
-    Tell whether people go to work/school on a date (holidays and makeup days considered).
 
     Args:
         date_str: 日期，支持多种写法与"今天/明天"
@@ -121,8 +117,6 @@ def _next_holiday_impl(date_str: str = '今天') -> str:
 def _next_workday_impl(date_str: str) -> str:
     """查询从某天开始（含当天）的下一个需要上班的日期。
 
-    The next workday starting from the given date (inclusive).
-
     常用于"假期结束后哪天上班"这类问题。
 
     Args:
@@ -147,8 +141,6 @@ def _next_workday_impl(date_str: str) -> str:
 
 def _get_holidays_impl(year: int) -> str:
     """获取某一年全部法定假期安排（含调休补班日）。
-
-    Full statutory holiday arrangement of a year, including makeup workdays.
 
     Args:
         year: 年份，如 2026
@@ -215,6 +207,8 @@ def _count_workdays_impl(start_date: str, end_date: str) -> str:
 def check_date(date_str: str) -> str:
     """查询某一天是工作日、周末、法定节假日还是调休上班日。
 
+
+    Check what type a date is: workday, weekend, statutory holiday, or makeup workday.
     Args:
         date_str: 日期，支持 2026-01-01 / 2026/1/1 / 20260101 / 今天 / 明天
 
@@ -228,6 +222,8 @@ def check_date(date_str: str) -> str:
 def is_workday(date_str: str) -> str:
     """判断某一天是否需要上班/上学（考虑节假日与调休）。
 
+
+    Tell whether people go to work/school on a date (holidays and makeup days considered).
     Args:
         date_str: 日期，支持多种写法与"今天/明天"
 
@@ -241,8 +237,8 @@ def is_workday(date_str: str) -> str:
 def next_holiday(date_str: str = '今天') -> str:
     """查询距离下一个法定假期还有多少天。如果当天正在假期中，返回当前假期本身。
 
-    Days until the next statutory holiday; returns the ongoing holiday if today is one.
 
+    Days until the next statutory holiday; returns the ongoing holiday if today is one.
     Args:
         date_str: 起算日期，默认"今天"
 
@@ -256,6 +252,8 @@ def next_holiday(date_str: str = '今天') -> str:
 def next_workday(date_str: str) -> str:
     """查询从某天开始（含当天）的下一个需要上班的日期。
 
+
+    The next workday starting from the given date (inclusive).
     Args:
         date_str: 日期
 
@@ -269,6 +267,8 @@ def next_workday(date_str: str) -> str:
 def get_holidays(year: int) -> str:
     """获取某一年全部法定假期安排（含调休补班日）。
 
+
+    Full statutory holiday arrangement of a year, including makeup workdays.
     Args:
         year: 年份，如 2026
 
@@ -282,8 +282,8 @@ def get_holidays(year: int) -> str:
 def count_workdays(start_date: str, end_date: str) -> str:
     """统计日期区间内的实际工作日天数（自动排除节假日、计入调休补班日）。
 
-    Count actual workdays in a range (holidays excluded, makeup days included).
 
+    Count actual workdays in a range (holidays excluded, makeup days included).
     Args:
         start_date: 开始日期（含）
         end_date: 结束日期（含）
@@ -319,8 +319,8 @@ def _batch_check_impl(date_strs: list) -> str:
 def batch_check(dates: list) -> str:
     """批量查询多个日期的类型（工作日/周末/节假日/调休上班日），单次最多 31 个。
 
-    Batch-check date types (workday/weekend/holiday/makeup), up to 31 dates per call.
 
+    Batch-check date types (workday/weekend/holiday/makeup), up to 31 dates per call.
     Args:
         dates: 日期字符串数组，如 ["2026-01-01", "2026-02-17", "今天"]，
                每项支持 2026-01-01 / 20260101 / 今天 / 明天 等写法
@@ -350,8 +350,8 @@ def _get_today_impl(today=None) -> str:
 def get_today() -> str:
     """查询今天的类型与下一个假期倒计时（无需参数）。
 
-    Today's type and countdown to the next holiday (no arguments).
 
+    Today's type and countdown to the next holiday (no arguments).
     Returns:
         JSON：今天是否休息、类型、所属假期，以及下一个假期的名称/日期/倒计时
     """
@@ -380,8 +380,8 @@ def _workdays_between_range_impl(start_date: str, end_date: str) -> str:
 def workdays_between_range(start_date: str, end_date: str) -> str:
     """列出起止日期区间内的全部工作日（升序，自动排除节假日、计入调休补班日）。
 
-    List all workdays in a range (holidays excluded, makeup days included).
 
+    List all workdays in a range (holidays excluded, makeup days included).
     适用于"接下来两周哪几天要上班""这个月哪些天能约会议"这类需要具体日期的问题。
 
     Args:
@@ -418,8 +418,8 @@ def _week_status_impl(ref_date: str = '今天') -> str:
 def week_status(ref_date: str = '今天') -> str:
     """查询某天所在周的工作日状态：合计/已过/剩余 + 剩余日期列表。
 
-    Workday stats of the week containing a date: total/past/remaining plus the rest list.
 
+    Workday stats of the week containing a date: total/past/remaining plus the rest list.
     自动排除节假日、计入调休补班日（周一为一周起点）。
 
     Args:

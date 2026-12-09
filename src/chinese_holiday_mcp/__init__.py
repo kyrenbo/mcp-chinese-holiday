@@ -3,7 +3,7 @@
 from .core import DayInfo, DayType, YearNotSupported, get_day_info, is_workday, parse_date
 from .data import supported_years
 
-__version__ = '0.4.1'
+__version__ = '0.5.0'
 __all__ = [
     'DayInfo',
     'DayType',

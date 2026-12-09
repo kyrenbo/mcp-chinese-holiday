@@ -440,7 +440,9 @@ def week_status(ref_date: str = '今天') -> str:
               description='某一年全部法定假期与调休的 JSON 数据（2024-2026）',
               mime_type='application/json')
 def holiday_year_resource(year: int) -> str:
-    """data://holidays/{year} —— 全年假期数据资源"""
+    """data://holidays/{year} —— 全年假期数据资源
+
+    Full-year holiday data resource (JSON) for the given year."""
     return _get_holidays_impl(year)
 
 
@@ -449,7 +451,9 @@ def holiday_year_resource(year: int) -> str:
               description='当前已收录数据的年份列表',
               mime_type='application/json')
 def supported_years_resource() -> str:
-    """data://supported-years —— 数据覆盖范围"""
+    """data://supported-years —— 数据覆盖范围
+
+    List of years covered by the embedded holiday data."""
     return json.dumps({'supported_years': data.supported_years()},
                       ensure_ascii=False, indent=2)
 
@@ -507,6 +511,8 @@ def _leave_planner_impl(start_date: str = '今天', days: int = 1) -> str:
 @mcp.prompt()
 def leave_planner(start_date: str = '今天', days: int = 1) -> str:
     """生成拼假规划提示：注入下一个假期与未来日历构成，让模型给出请假方案。
+
+    Build a holiday-bridging plan prompt: injects the next holiday and calendar structure.
 
     Args:
         start_date: 起始日期（YYYY-MM-DD 或"今天"等相对表达）
@@ -582,6 +588,8 @@ def _month_brief_impl(month: str = '') -> str:
 @mcp.prompt()
 def month_brief(month: str = '') -> str:
     """生成月度假期速览提示：整月休/班/补班构成 + 假期区间，由 server 计算注入。
+
+    Build a monthly holiday brief prompt: full-month rest/work/makeup composition.
 
     Args:
         month: 'YYYY-MM'；空或"本月"= 当月

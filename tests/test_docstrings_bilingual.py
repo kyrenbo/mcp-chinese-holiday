@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'src'))
 
-import chinese_holiday_mcp.server as srv  # noqa: E402
+import chinese_holiday_mcp.server as srv
 
 # 纯可打印 ASCII 的整行（30+ 字符，足以承载一句摘要）
 ASCII_LINE = re.compile(r'^[ -~]{30,}$', re.M)

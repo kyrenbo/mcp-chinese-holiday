@@ -2,13 +2,25 @@
 
 ## [Unreleased]
 
+（空——0.5.0 已定稿）
+
+## [0.5.0] - 2026-12-09
+
+主题发布：「双语原语」——模型可见的工具说明全面中英双语。
+
 ### 新增
 - **docstring 双语化**：全部 10 个工具 + 2 resources + 2 prompts 的说明中文首行后补英文摘要行——docstring 是模型可见的工具说明，双语提升非中文查询的可发现性
 - **双语守口测试**：每个公开原语 docstring 必含 ASCII 英文摘要行 + 首行保持中文 + 14 原语全覆盖清单（新原语只写中文会被咬住）；76 → 79 tests
-- **Docker 交付**：Dockerfile（python:3.12-slim 非 root、层缓存、stdio 入口）+ .dockerignore + CI Docker 构建 job（build + initialize 应答冒烟）+ README Docker 部署章节（supergateway 桥 SSE 示例）
 
 ### 修复
 - 英文摘要落位修正：impl 私有函数与薄壳 docstring 同文案，批量替换曾误插 impl 区（守口测试当场咬出）
+
+## [0.4.1] - 2026-12-08
+
+主题发布：「Docker 交付」——容器化运行与 CI 构建冒烟。
+
+### 新增
+- **Docker 交付**：Dockerfile（python:3.12-slim 非 root、层缓存、stdio 入口）+ .dockerignore + CI Docker 构建 job（build + initialize 应答冒烟）+ README Docker 部署章节（supergateway 桥 SSE 示例）
 
 ## [0.4.0] - 2026-12-07
 

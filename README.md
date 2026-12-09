@@ -194,7 +194,8 @@ ruff check .  # 代码检查
 
 ## 🔄 版本历史
 
-详见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本 **v0.5.0「双语原语」**（2026-12-09）——全部 MCP 原语说明中英双语。
+完整历史详见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 📄 许可证
 

@@ -95,8 +95,8 @@ class TestDayInfo:
 
 class TestYearBoundary:
     def test_unsupported_year(self):
-        with pytest.raises(YearNotSupported, match='2027'):
-            core.get_day_info(date(2027, 1, 1))
+        with pytest.raises(YearNotSupported, match='2030'):
+            core.get_day_info(date(2030, 1, 1))
         with pytest.raises(YearNotSupported, match='2023'):
             core.get_day_info(date(2023, 10, 1))
 

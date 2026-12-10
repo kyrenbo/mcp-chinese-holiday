@@ -85,7 +85,7 @@ class TestBalance:
     修订前（2024 年适用）为 11 天（春节3 + 劳动节1）。
     """
 
-    EXPECTED_LEGAL_DAYS: ClassVar[dict[int, int]] = {2024: 11, 2025: 13, 2026: 13}
+    EXPECTED_LEGAL_DAYS: ClassVar[dict[int, int]] = {2024: 11, 2025: 13, 2026: 13, 2027: 13}
 
     def test_annual_balance(self):
         for year in data.supported_years():
@@ -197,8 +197,8 @@ class TestBatchCheck:
 
     def test_batch_year_out_of_range_isolated(self):
         from chinese_holiday_mcp import server
-        result = json.loads(server._batch_check_impl(['2027-01-01', '2026-01-01']))
-        assert 'error' in result['results'][0] and '2027' in result['results'][0]['error']
+        result = json.loads(server._batch_check_impl(['2030-01-01', '2026-01-01']))
+        assert 'error' in result['results'][0] and '2030' in result['results'][0]['error']
         assert result['results'][1]['is_off_day'] is True
 
     def test_batch_rejects_empty_and_over_limit(self):
@@ -279,8 +279,8 @@ class TestWorkdaysBetweenRange:
 
     def test_year_boundary_rejected(self):
         from chinese_holiday_mcp import server
-        result = json.loads(server._workdays_between_range_impl('2026-12-01', '2027-01-15'))
-        assert 'error' in result and '2027' in result['error']
+        result = json.loads(server._workdays_between_range_impl('2029-12-01', '2030-01-15'))
+        assert 'error' in result and '2029' in result['error']   # 区间首撞 2029 缺失年
 
     def test_tool_registered(self):
         import asyncio
@@ -345,7 +345,7 @@ class TestResources:
 
         from chinese_holiday_mcp import server
         result = json.loads(server.supported_years_resource())
-        assert result['supported_years'] == [2024, 2025, 2026]
+        assert result['supported_years'] == [2024, 2025, 2026, 2027]
 
     def test_resources_registered(self):
         """静态资源与模板资源分别校验（{year} 是 resource template）"""

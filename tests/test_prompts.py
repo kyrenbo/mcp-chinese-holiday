@@ -47,7 +47,7 @@ class TestLeavePlannerRender:
 
     def test_unsupported_year_error_payload(self):
         """越界年份 → _error 负载（error/hint 结构，与 tools 口径一致）"""
-        text = server.leave_planner('2027-01-01', 1)
+        text = server.leave_planner('2030-01-01', 1)
         payload = json.loads(text)
         assert 'error' in payload and 'hint' in payload
 
@@ -75,11 +75,16 @@ class TestMonthBrief:
         text = server.month_brief('')
         assert '逐日标注' in text
 
-    def test_december_no_next_holiday_still_renders(self):
-        """年末无后续假期数据是正常态：速览照常渲染并如实说明"""
+    def test_december_still_renders_honestly(self):
+        """本月（2026-12）无法定假期 → 速览如实说明；跨年预告是 leave_planner 的职责"""
         text = server.month_brief('2026-12')
         assert '逐日标注' in text
-        assert '暂无已收录' in text
+        assert '无法定假期区间' in text
+
+    def test_leave_planner_sees_2027_holiday(self):
+        """2027 数据入库的真实受益：2026-12 末发起的拼假规划能查到次年元旦"""
+        text = server.leave_planner('2026-12-31', 1)
+        assert '元旦' in text
 
     def test_bad_month_error_payload(self):
         payload = json.loads(server.month_brief('2026-13'))

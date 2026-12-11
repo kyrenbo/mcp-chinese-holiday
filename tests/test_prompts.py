@@ -93,3 +93,36 @@ class TestMonthBrief:
     def test_bad_format_error_payload(self):
         payload = json.loads(server.month_brief('二月'))
         assert '参数错误' in payload['error']
+
+
+class TestLeavePlanner2027:
+    """2027 数据入库后的拼假场景（春节 9 天/元旦不调休）"""
+
+    def test_2027_chunjie_eve_start(self):
+        """2027-02-05（除夕）为起点：直接落在春节假期内，无需请假"""
+        text = server.leave_planner('2027-02-05', 1)
+        assert '春节' in text
+        assert '已在假期中' in text
+
+    def test_2027_chunjie_bridge_from_workday(self):
+        """2027-01-29（周五）为起点：下一个假期是春节，提示调休上班日"""
+        text = server.leave_planner('2027-01-29', 1)
+        assert '春节' in text
+        assert '调休' in text   # 1/31、2/14 补班提示（9 天长假的关键记忆点）
+
+    def test_2027_yuandan_no_adjust(self):
+        """2027 元旦 3 天不调休——从 2026-12-31 请 1 天即可连休 4 天"""
+        text = server.leave_planner('2026-12-31', 1)
+        assert '元旦' in text
+
+    def test_month_brief_2027_february(self):
+        """2027-02 月度速览：春节 9 天月，逐日标注含除夕与补班日"""
+        text = server.month_brief('2027-02')
+        assert '逐日标注' in text
+        assert '除夕' in text
+
+    def test_month_brief_2027_june_single_day(self):
+        """2027-06 月度速览：端午单天（不调休）如实呈现"""
+        text = server.month_brief('2027-06')
+        assert '逐日标注' in text
+        assert '端午节' in text

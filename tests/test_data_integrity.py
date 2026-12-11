@@ -358,3 +358,34 @@ class TestResources:
         tmpl_uris = {t.uriTemplate for t in templates}
         assert 'data://supported-years' in uris
         assert 'data://holidays/{year}' in tmpl_uris
+
+
+class Test2027CrossYear:
+    """2026 → 2027 跨年查询（2027 数据入库后的边界增强）"""
+
+    def test_workdays_range_spans_new_year(self):
+        """2026-12-28 至 2027-01-08 跨年区间：元旦 3 天休 + 1/31 前无补班"""
+        from chinese_holiday_mcp import server
+        result = json.loads(
+            server._workdays_between_range_impl('2026-12-28', '2027-01-08'))
+        assert 'error' not in result
+        assert '2027-01-01' not in result['workdays']   # 元旦放假
+        assert '2027-01-04' in result['workdays']       # 1/4（周一）是工作日
+
+    def test_check_date_2027_yuandan(self):
+        from chinese_holiday_mcp import server
+        result = json.loads(server._check_date_impl('2027-01-01'))
+        assert result['day_type'] == '法定节假日'
+        assert result['holiday_name'] == '元旦'
+
+    def test_check_date_2027_chunjie_eve(self):
+        from chinese_holiday_mcp import server
+        result = json.loads(server._check_date_impl('2027-02-05'))
+        assert result['day_type'] == '法定节假日'
+        assert '除夕' in result['holiday_name']
+
+    def test_check_date_2027_adjusted_workday(self):
+        from chinese_holiday_mcp import server
+        result = json.loads(server._check_date_impl('2027-01-31'))
+        assert result['is_off_day'] is False   # 周日但调休上班
+        assert '春节' in result.get('holiday_name', '') or '调休' in str(result)

@@ -520,7 +520,8 @@ def _month_brief_impl(month: str = '') -> str:
     try:
         text = (month or '').strip() or '本月'
         if text in ('本月', '这个月', '当月'):
-            today = date.today()
+            # 「本月」按北京时间算——机器在海外时区时 date.today() 会取错月份
+            today = core.today_cn()
             year, mon = today.year, today.month
         else:
             m = re.fullmatch(r'(\d{4})-(\d{1,2})', text)

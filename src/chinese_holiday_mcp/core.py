@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from enum import Enum
 
 from . import data
@@ -64,13 +64,33 @@ _DATE_PATTERNS = [
 _TODAY_ALIASES = {'今天', 'today', 'now', 'now今天'}
 _TOMORROW_ALIASES = {'明天', 'tomorrow'}
 
+# ---------------------------------------------------------------------------
+# 「今天」的时钟：固定北京时间（UTC+8）
+# ---------------------------------------------------------------------------
+
+# 中国大陆自 1991 年起不实行夏令时，全年 UTC+8——固定偏移即可，无需引入 tzdata 依赖。
+# 本服务常被装到海外服务器 / 云主机上：机器的本地时区不是用户的日历，
+# 「今天 / 明天」必须按北京时间算，否则华盛顿的服务器会在北京时间的早上答错一天。
+_TZ_CN = timezone(timedelta(hours=8))
+
+
+def _now_cn() -> datetime:
+    """当前北京时间（timezone-aware；测试注入假时钟用）"""
+    return datetime.now(_TZ_CN)
+
+
+def today_cn() -> date:
+    """北京时间下的今天——相对日期（今天/明天/本月）统一以它为基准"""
+    return _now_cn().date()
+
 
 def parse_date(text: str, today: date | None = None) -> date:
     """解析多种常见日期写法，支持 今天/明天。
 
     Args:
-        text: 日期字符串，如 2026-01-01 / 2026/1/1 / 2026.1.1 / 20260101 / 今天
-        today: "今天" 的基准日期，默认取系统当前日期
+        text: 日期字符串，如 2026-01-01 / 2026/1/1 / 20260101 / 今天
+        today: "今天" 的基准日期；缺省按北京时间（机器所在时区不影响结果），
+             测试可显式注入以冻结日期
 
     Raises:
         ValueError: 无法解析或日期不存在（如 2 月 30 日）
@@ -79,7 +99,7 @@ def parse_date(text: str, today: date | None = None) -> date:
         raise ValueError(f"日期参数必须是字符串，收到: {type(text).__name__}")
 
     normalized = text.strip().lower()
-    base = today or date.today()
+    base = today or today_cn()
 
     if normalized in _TODAY_ALIASES:
         return base

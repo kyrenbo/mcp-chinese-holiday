@@ -2,11 +2,12 @@
 import asyncio
 import json
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'src'))
 
-from chinese_holiday_mcp import server
+from chinese_holiday_mcp import core, data, server
 
 
 class TestLeavePlannerRegistered:
@@ -126,3 +127,61 @@ class TestLeavePlanner2027:
         text = server.month_brief('2027-06')
         assert '逐日标注' in text
         assert '端午节' in text
+
+
+# ---------------------------------------------------------------------------
+# 「往后找不到」时 AI 读到什么（核心逻辑抛 NextYearNotYetAvailable，服务层给出 hint）
+# ---------------------------------------------------------------------------
+
+
+def _last_year():
+    return data.supported_years()[-1]
+
+
+def _day_after_last_holiday():
+    last_day = max(p.end for p in data.HOLIDAY_PERIODS[data.supported_years()[-1]])
+    return last_day + timedelta(days=1)
+
+
+class TestWhatTheAISeesWhenNextYearIsMissing:
+    """每年最后一个假期之后，问「下一个假期」找不到。
+
+    此前 AI 只读到「此后已无收录的假期数据」，往往会告诉用户「查不到之后的假期了」。
+    现在 error 说清缺的是下一年，hint 明确告诉模型：这不是输入错误、重试没有用、该怎么说。
+    """
+
+    def test_next_holiday_at_year_end_carries_a_do_not_retry_hint(self):
+        out = json.loads(server._next_holiday_impl(_day_after_last_holiday().isoformat()))
+        y = _last_year()
+        assert str(y + 1) in out['error'], 'error 要点名缺的是下一年'
+        assert '此后已无' not in out['error']
+        hint = out['hint']
+        assert '重试没有用' in hint, '要明确告诉模型不要换个日期重试'
+        assert '10-11' in hint, '要说清明年的安排通常什么时候发布'
+        assert 'data://supported-years' not in hint, (
+            '这条 hint 不能叫模型「使用覆盖范围内的日期」：查询的日期本来就在范围内，重试没有用'
+        )
+
+    def test_out_of_range_date_does_not_get_that_hint(self):
+        """问了一个超出范围的日期：是另一回事，不给「明年的安排还没发布」这条 hint。"""
+        out = json.loads(server._next_holiday_impl(f'{_last_year() + 3}-05-01'))
+        assert str(_last_year() + 3) in out['error']
+        assert 'hint' not in out
+
+    def test_next_holiday_before_the_last_holiday_returns_a_normal_result(self):
+        """最后一个假期之前照常返回结果，没有 error 也没有 hint。"""
+        last = max(data.HOLIDAY_PERIODS[_last_year()], key=lambda p: p.start)
+        out = json.loads(server._next_holiday_impl((last.start - timedelta(days=1)).isoformat()))
+        assert 'error' not in out
+        assert out['holiday_name'] == last.name
+        assert out['days_until_start'] == 1
+
+    def test_next_workday_at_year_end_gets_the_same_hint_when_it_runs_out(self):
+        """next_workday 只有在已收录的最后一天不是工作日时才会走到尽头；两种情况都断言。"""
+        last_day = date(_last_year(), 12, 31)
+        out = json.loads(server._next_workday_impl(last_day.isoformat()))
+        if core.is_workday(last_day):
+            assert out['next_workday'] == last_day.isoformat()
+        else:
+            assert str(_last_year() + 1) in out['error']
+            assert '重试没有用' in out['hint']

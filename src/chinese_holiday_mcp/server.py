@@ -19,7 +19,7 @@ from datetime import date, timedelta
 from mcp.server.fastmcp import FastMCP
 
 from . import core, data
-from .core import DayType, YearNotSupported
+from .core import DayType, NextYearNotYetAvailable, YearNotSupported
 
 mcp = FastMCP(
     'chinese-holiday',
@@ -108,6 +108,10 @@ def _next_holiday_impl(date_str: str = '今天') -> str:
             'days_until_start': days,
             'adjusted_workdays': [x.isoformat() for x in period.adjusted_workdays],
         }, ensure_ascii=False, indent=2)
+    except NextYearNotYetAvailable as e:
+        # 查询的日期本身有数据，只是下一年的安排还没发布。这不是输入错误，换个日期重试没有用，
+        # 所以 hint 不叫模型「使用覆盖范围内的日期」，而是告诉它该怎么跟用户说。
+        return _error(str(e), hint=NextYearNotYetAvailable.HINT)
     except YearNotSupported as e:
         return _error(str(e))
     except ValueError as e:
@@ -133,6 +137,8 @@ def _next_workday_impl(date_str: str) -> str:
             'next_workday': result.isoformat(),
             'weekday': core.WEEKDAY_NAMES_CN[result.weekday()],
         }, ensure_ascii=False, indent=2)
+    except NextYearNotYetAvailable as e:
+        return _error(str(e), hint=NextYearNotYetAvailable.HINT)
     except YearNotSupported as e:
         return _error(str(e))
     except ValueError as e:

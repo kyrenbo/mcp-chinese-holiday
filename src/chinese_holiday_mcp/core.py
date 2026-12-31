@@ -21,6 +21,23 @@ class YearNotSupported(ValueError):
     """请求的年份不在已收录数据范围内"""
 
 
+class NextYearNotYetAvailable(YearNotSupported):
+    """查询的日期本身有数据，但再往后那一年还没有。
+
+    每年最后一个假期之后、下一年的安排发布之前都会出现（以 2027 年为例：
+    10 月 8 日到年底，问「下一个假期」都是这种情况）。单独成一个类型，
+    是因为它和「问了一个超出范围的日期」对调用方意味着不同的事：
+    这里不是输入有问题，重试没有用，该做的是告诉用户明年的安排还没发布。
+    """
+
+    # 服务端把它放进错误负载的 hint 字段。只定义这一处，两个「往后找」的工具共用。
+    HINT = (
+        '这不是日期输入有误：该日期本身在数据范围内，只是下一年的放假安排尚未发布、本工具尚未收录。'
+        '换一个日期重试没有用。请直接告诉用户：明年的安排还没出来，'
+        '通常每年 10-11 月由国务院办公厅发布，届时更新本工具后即可查询。'
+    )
+
+
 class DayType(Enum):
     """日期类型"""
     WORKDAY = '工作日'          # 周一至周五（未受调休影响）
@@ -126,14 +143,34 @@ def parse_date(text: str, today: date | None = None) -> date:
 # 单日判定
 # ---------------------------------------------------------------------------
 
+def _unsupported_message(year: int) -> str:
+    """「这一年的数据还没收录」的完整说法：说清已收录到哪年、新数据什么时候来。
+
+    凡是因为年份未收录而答不了，都用这一句——包括「查询的日期本身有数据，
+    只是再往后的那一年还没有」（见 next_holiday / next_workday）。
+    """
+    years = data.supported_years()
+    return (
+        f"暂无 {year} 年数据（已收录: {years[0]}-{years[-1]}）。"
+        f"国务院办公厅通常于每年 10-11 月发布次年安排，"
+        f"请等待本工具更新数据。"
+    )
+
+
 def _require_supported(d: date) -> None:
     years = data.supported_years()
     if not (years[0] <= d.year <= years[-1]):
-        raise YearNotSupported(
-            f"暂无 {d.year} 年数据（已收录: {years[0]}-{years[-1]}）。"
-            f"国务院办公厅通常于每年 10-11 月发布次年安排，"
-            f"请等待本工具更新数据。"
-        )
+        raise YearNotSupported(_unsupported_message(d.year))
+
+
+def _require_next_year(d: date) -> None:
+    """往后找不到时调用：d 本身有数据，缺的是下一年的。
+
+    此前这里只说「此后已无收录的假期数据」——这句话是准确的，但少说了对用户最有用的
+    那半句：不是以后永远没有假期，而是下一年的安排还没收录。AI 助手拿到前一句，
+    往往会对用户说「查不到之后的假期了」。每年年底（最后一个假期之后）都会走到这里。
+    """
+    raise NextYearNotYetAvailable(_unsupported_message(d.year + 1))
 
 
 def get_day_info(d: date) -> DayInfo:
@@ -181,7 +218,7 @@ def next_holiday(d: date) -> tuple[object, int]:
         periods.extend(p for p in data.HOLIDAY_PERIODS.get(year, []) if p.end >= d)
 
     if not periods:
-        raise YearNotSupported("此后已无收录的假期数据")
+        _require_next_year(d)
 
     periods.sort(key=lambda p: p.start)
     target = periods[0]
@@ -199,7 +236,8 @@ def next_workday(d: date) -> date:
         if is_workday(current):
             return current
         current += timedelta(days=1)
-    raise YearNotSupported("在已收录数据范围内找不到工作日")
+    # 走到这里说明从 d 到已收录的最后一天都不是工作日（只可能是最后一天恰逢周末）。
+    _require_next_year(d)
 
 
 def workdays_between_range(start: date, end: date) -> list[date]:

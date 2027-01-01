@@ -498,6 +498,10 @@ def _leave_planner_impl(start_date: str = '今天', days: int = 1) -> str:
 2. 每个方案列出：请假日期、总连休天数、一句话理由
 3. 明确提示方案涉及区间内的「补班」日，避免"休了还要补"被忽略
 4. 若拟请假天数与假期组合无增益，如实说明并给出替代建议"""
+    except NextYearNotYetAvailable as e:
+        # 年末拼假（起始日在范围内、拼假窗口跨到未收录的下一年）与 next_holiday 同语义：
+        # 告诉模型「不是日期有误，是明年的安排尚未发布」，而不是让它换一个范围内日期重试
+        return _error(str(e), hint=NextYearNotYetAvailable.HINT)
     except YearNotSupported as e:
         return _error(str(e), hint='请使用 data://supported-years 覆盖范围内的日期')
     except ValueError as e:

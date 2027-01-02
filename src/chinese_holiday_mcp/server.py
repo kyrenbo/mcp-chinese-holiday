@@ -56,7 +56,7 @@ def _check_date_impl(date_str: str) -> str:
         d = core.parse_date(date_str)
         return _info_to_json(core.get_day_info(d))
     except YearNotSupported as e:
-        return _error(str(e))
+        return _error(str(e), hint='请使用 data://supported-years 覆盖范围内的日期')
     except ValueError as e:
         return _error(f'参数错误: {e}')
 
@@ -170,7 +170,7 @@ def _get_holidays_impl(year: int) -> str:
             ],
         }, ensure_ascii=False, indent=2)
     except YearNotSupported as e:
-        return _error(str(e))
+        return _error(str(e), hint='请使用 data://supported-years 覆盖范围内的日期')
     except (ValueError, TypeError) as e:
         return _error(f'参数错误: {e}')
 
@@ -200,7 +200,7 @@ def _count_workdays_impl(start_date: str, end_date: str) -> str:
             'off_days': total - workdays,
         }, ensure_ascii=False, indent=2)
     except YearNotSupported as e:
-        return _error(str(e))
+        return _error(str(e), hint='请使用 data://supported-years 覆盖范围内的日期')
     except ValueError as e:
         return _error(f'参数错误: {e}')
 
@@ -433,7 +433,7 @@ def week_status(ref_date: str = '今天') -> str:
 
 @mcp.resource('data://holidays/{year}',
               name='全年假期安排',
-              description='某一年全部法定假期与调休的 JSON 数据（2024-2026）',
+              description='某一年全部法定假期与调休的 JSON 数据（年份范围见 data://supported-years）',
               mime_type='application/json')
 def holiday_year_resource(year: int) -> str:
     """data://holidays/{year} —— 全年假期数据资源

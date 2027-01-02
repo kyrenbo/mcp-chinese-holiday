@@ -17,12 +17,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'src'))
 
 from chinese_holiday_mcp.server import (
+    _batch_check_impl,
     _check_date_impl,
     _count_workdays_impl,
     _leave_planner_impl,
     _month_brief_impl,
     _next_holiday_impl,
     _next_workday_impl,
+    _week_status_impl,
 )
 
 YEAR_END = '2027-12-20'   # 国庆之后、2027 全部假期已过——所有「往后找」都会落到 2028
@@ -63,3 +65,15 @@ class TestYearEndConsistency:
         """年末在范围内的一切正常查询不受影响（不因修复产生回归）"""
         out = _payload(_count_workdays_impl('2027-12-21', '2027-12-25'))
         assert out.get('error') is None
+
+    def test_batch_check_reports_per_item_errors(self):
+        """批量查询里混合在用/越界日期：越界项逐项带 error，在用项正常（互不拖垮）"""
+        out = _payload(_batch_check_impl([YEAR_END, '2028-01-01']))
+        assert len(out['results']) == 2
+        by_query = {r['query']: r for r in out['results']}
+        assert 'error' not in by_query[YEAR_END]
+        assert 'error' in by_query['2028-01-01']
+
+    def test_week_status_error_has_hint(self):
+        out = _payload(_week_status_impl('2028-01-01'))
+        assert 'error' in out and 'supported-years' in out['hint']

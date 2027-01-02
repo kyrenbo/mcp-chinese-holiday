@@ -406,7 +406,7 @@ def _week_status_impl(ref_date: str = '今天') -> str:
             'remaining_dates': [x.isoformat() for x in status['remaining_dates']],
         }, ensure_ascii=False, indent=2)
     except YearNotSupported as e:
-        return _error(str(e))
+        return _error(str(e), hint='请使用 data://supported-years 覆盖范围内的日期')
     except ValueError as e:
         return _error(f'参数错误: {e}')
 

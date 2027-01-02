@@ -3,6 +3,7 @@
 ## [0.7.2] - 2027-01-01
 
 ### 修复
+- **错误 hint 一致性收口**：年末审计把剩余触点全部对齐——`check_date`（最高频工具）、`data://holidays/{year}` 资源、`count_workdays`、`week_status` 此前返回的错误都没有指路 hint，模型拿到后少一条可行动信息。现统一为「请使用 data://supported-years 覆盖范围内的日期」；`data://holidays/{year}` 资源描述写死的「（2024-2026）」已过期，改为指向 `data://supported-years`（已收录到 2027）。hint 一致性守口 5 项 + 年末矩阵补 batch_check / week_status 两行
 - **leave_planner 年末拼假的错误 hint 对齐 0.7.1 语义**：年末审计发现，拼假起始日在收录范围内、但拼假窗口跨到未收录的下一年时，返回的仍是通用 hint「请使用 data://supported-years 覆盖范围内的日期」——对日期明明在范围内的场景是误导（0.7.1 已给 next_holiday / next_workday 接上「不是日期输入有误，是明年的安排尚未发布」，唯独漏了这条路径）。现三处同语义；年末边界一致性守口 6 项（各工具 hint 矩阵 + 范围内查询不回归）
 
 ## [0.7.1] - 2027-01-01
